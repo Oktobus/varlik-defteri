@@ -1,0 +1,13 @@
+# Satır sonlarını normalleştir (Windows/Linux farkı yaratmasın)
+* text=auto eol=lf
+
+# İkili dosyalar
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.enc  binary
+
+# GitHub dil istatistiğinde üçüncü taraf kütüphane sayılsın
+assets/js/chart.umd.js linguist-vendored

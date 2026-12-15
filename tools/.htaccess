@@ -1,0 +1,7 @@
+# Bakım araçları web'den asla çalıştırılamaz (yalnızca komut satırı)
+Require all denied
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>
+Options -Indexes -ExecCGI

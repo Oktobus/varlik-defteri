@@ -1,0 +1,26 @@
+# =====================================================================
+#  ESKİ FOTOĞRAF KLASÖRÜ — ARTIK KULLANILMIYOR VE TAMAMEN KAPALIDIR
+#
+#  Profil fotoğrafları storage/avatars/ altında ŞİFRELİ olarak saklanır.
+#  Buradaki eski dosyalar, kullanıcı ana parolasıyla ilk giriş yaptığında
+#  otomatik olarak şifreli depoya taşınır ve buradan silinir.
+#
+#  ÖNCEKİ SÜRÜMDEKİ HATA: bu dosya "AddHandler cgi-script .php" satırı
+#  içeriyordu. Sunucuda ExecCGI etkinse bu satır, yüklenen bir dosyanın
+#  ÇALIŞTIRILMASINA yol açabilirdi (uzaktan kod çalıştırma riski).
+#  Satır kaldırıldı ve klasör bütünüyle erişime kapatıldı.
+# =====================================================================
+
+Require all denied
+
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pht .cgi .pl .py
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pht
+Options -ExecCGI -Indexes

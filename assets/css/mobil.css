@@ -1,0 +1,647 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * Varlık Defteri - Lisans: LICENSE | Telif ve kaynak gösterme şartları: NOTICE */
+/* =====================================================================
+   VARLIK DEFTERİ — MOBİL UYUMLULUK KATMANI
+   ---------------------------------------------------------------------
+   Bu dosya HER SAYFADA EN SON yüklenir; amacı yalnızca küçük ekranlarda
+   (cep telefonu) ortaya çıkan taşma / okunabilirlik / dokunma sorunlarını
+   gidermektir. Mevcut hiçbir yapıyı, sınıf adını veya sayfa mantığını
+   değiştirmez — sadece dar ekranlarda geçerli olan ek kurallar ekler.
+
+   Sorunlar gerçek bir tarayıcıda 360 / 390 / 414 piksel genişlikte
+   ölçülerek tespit edilmiştir; her bölümün başındaki not, o bölümün
+   hangi somut sorunu çözdüğünü açıklar.
+   ===================================================================== */
+
+/* =========================================================
+   1) GENEL TAŞMA GÜVENLİĞİ
+   Sorun: tek bir geniş öğe (uzun bir e-posta, geniş bir açılır liste,
+   taşan bir tablo) tüm sayfayı yana kaydırıyordu. Aşağıdaki kurallar
+   önce KÖK NEDENLERİ çözer, sonraki bölümler de tek tek ele alır.
+   ========================================================= */
+@media (max-width: 860px) {
+
+  /* Grid/flex çocukları varsayılan olarak min-width:auto'dur; içindeki
+     geniş içerik kutuyu şişirir. min-width:0 bunu keser ve öğe artık
+     ebeveyninden taşmak yerine küçülür/kaydırılır. */
+  .dash-main, .pf-main, .dash-shell,
+  .cards > *, .pf-cards4 > *, .pf-grid2 > *,
+  .settings-grid > *, .home-hesaplar > *, .kiyas-strip > * {
+    min-width: 0;
+  }
+
+  /* Uzun e-posta, IP (IPv6), kullanıcı adı ve varlık adları satır sonunda
+     bölünebilsin — aksi halde kutuyu genişletip sayfayı kaydırıyorlar. */
+  .settings-card, .settings-card *,
+  .home-hesap, .home-hesap *,
+  .bt-hareket, .bt-hareket *,
+  .pf-note, .desc, .empty-state,
+  .mobile-menu-head, .mobile-menu-head * {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* Görseller ve SVG asla kendi kutusunu aşmasın */
+  img, svg, canvas { max-width: 100%; height: auto; }
+
+  /* CSS Grid'in gizli "auto" alt sınırı:
+     `1fr` aslında `minmax(auto, 1fr)` demektir ve `auto`, içeriğin
+     min-content genişliğinin ALTINA inemez. Bu yüzden dar ekranda
+     hesap/kredi kartı kutuları kabından birkaç piksel taşıp sayfayı
+     yana kaydırıyordu. `minmax(0, 1fr)` bu alt sınırı kaldırır:
+     kolon artık gerçekten kabın genişliği kadar olur, içerik sarmalanır.
+     (Denetimde 320px'te 17px, 390px'te 4px taşma olarak ölçüldü.) */
+  .bt-hesap-kart, .bt-kat-kart, .home-kart, .card, .settings-card { min-width: 0; }
+  .bt-hesap-kart *, .bt-kat-kart *, .home-kart * { min-width: 0; }
+  .bt-hesap-bakiye, .home-kart .borc { overflow-wrap: anywhere; }
+}
+
+/* =========================================================
+   2) FORM ALANLARI — iOS'ta ODAKLANINCA YAKINLAŞTIRMA
+   Sorun (en sinsi olanı): iOS Safari, yazı boyutu 16px'in ALTINDA olan
+   bir input/select'e dokunulduğunda sayfayı otomatik yakınlaştırır ve
+   yakınlaştırılmış halde bırakır — kullanıcı bunu "ekran sağa kaydı,
+   her şey taştı" olarak görür. Ölçümde tüm alanlar 12,5–14px çıktı.
+   Çözüm: dar ekranda form alanlarını 16px yapmak (görsel olarak da
+   dokunmatikte daha okunaklı). Yalnızca ekran boyutuna bağlı; masaüstü
+   görünüm hiç etkilenmez.
+   ========================================================= */
+@media (max-width: 860px) {
+  input[type="text"], input[type="email"], input[type="password"],
+  input[type="number"], input[type="date"], input[type="tel"],
+  input[type="search"], input:not([type]), textarea, select,
+  .pf-select, .cell-input, .pin-input {
+    font-size: 16px !important;   /* iOS eşiği: 16px ve üzeri yakınlaştırmaz */
+  }
+
+  /* Açılır listeler: en uzun seçenek kadar genişlemesinler.
+     (Portföy > İşlemler'deki "Varlık" filtresi, uzun fon adı yüzünden
+     360px ekranda sayfayı 39px yana kaydırıyordu.) */
+  select, .pf-select {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* Satır içi filtre çubuklarında seçici tam satırı kaplasın */
+  .pf-filter, .bt-filtre {
+    align-items: stretch;
+  }
+  .pf-filter select, .pf-filter .pf-select,
+  .pf-filter form, .pf-filter label {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Fiyat/kur güncelleme hücrelerindeki dar kutular dokunulabilir olsun */
+  .cell-input {
+    width: 100%;
+    min-width: 96px;
+    padding: 10px 12px;
+  }
+}
+
+/* =========================================================
+   3) DOKUNMA HEDEFLERİ
+   Sorun: "Düzenle / Sil" düğmeleri 24px, menü kapatma düğmesi 12px
+   genişliğindeydi — parmakla isabet ettirmek zor. Apple/Google'ın
+   önerdiği alt sınır ~44px. Görsel boyutu büyütmeden dokunma alanını
+   büyütüyoruz (dikey iç boşluk + min yükseklik).
+   ========================================================= */
+@media (max-width: 860px) {
+  .pf-mini-btn {
+    min-height: 40px;
+    min-width: 40px;     /* "Sil" gibi kısa etiketliler de kare kalsın */
+    padding: 9px 14px;
+    margin-left: 0;
+    font-size: .76rem;
+  }
+  /* Satır sonundaki "Düzenle / Sil" çifti YAN YANA kalsın.
+     Sarmalamaya (wrap) izin verilirse dar hücrede alt alta düşüp satır
+     yüksekliğini 110px'e çıkarıyordu; tablo zaten yatay kaydırılabilir
+     olduğu için genişlik sorun değil, satırın kısa kalması önemli. */
+  .pf-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .pf-actions .pf-inline { display: inline-flex; }
+
+  .mobile-menu-close {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+  }
+
+  .toggle-pass {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 6px;
+  }
+
+  /* Sekme çubuğu düğmeleri */
+  .tab-bar button, .pf-tabs button, [data-tab-target] {
+    min-height: 42px;
+  }
+
+  .btn, button.btn, .pf-btn, .ci-btn-print {
+    min-height: 44px;
+  }
+
+  /* Menü ve açılır panel öğeleri */
+  .mobile-menu-item, .dropdown-item { min-height: 46px; }
+
+  /* Hamburger menü düğmesi ve avatar */
+  .menu-btn, .avatar-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Açılır listeler de birer dokunma hedefidir */
+  select, .pf-select, .ci-oto-filtre, .bt-oto-filtre {
+    min-height: 44px;
+  }
+
+  /* Bölüm başlıklarındaki "tümü →" / "detay →" bağlantıları ve
+     rapordaki "← Ana Sayfa" bağlantısı: metin boyu değişmeden
+     dokunma alanı büyür. */
+  .home-bolum > a, .section-head > a, .ci-back, .home-hero-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 4px 2px;
+  }
+  .home-hero-chip { padding: 6px 12px; }
+
+  /* Giriş/kayıt/PIN ekranlarındaki alt bağlantılar — tablette de geçerli */
+  .switch-link a, .switch-link button,
+  .auth-card form > button:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 4px 8px;
+  }
+}
+
+/* Üst gezinme bağlantıları YALNIZCA görünür oldukları aralıkta (641–860px)
+   büyütülür. DİKKAT: portfoy.css, ≤640px'te .pf-navlink'i display:none
+   yapar; burada alt sınır konulmazsa bu katman sonra yüklendiği için
+   bağlantılar telefonda yeniden GÖRÜNÜR olur ve üst çubuğu taşırır
+   (denetimde bu regresyon ölçülerek yakalandı). */
+@media (min-width: 641px) and (max-width: 860px) {
+  .pf-navlink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+  }
+}
+
+/* =========================================================
+   4) SEKME ÇUBUKLARI — YATAY KAYDIRMA
+   Sorun: 6 sekmeli Portföy çubuğu dar ekrana sığmıyor. Sığdırmak için
+   yazıyı küçültmek yerine, çubuğun KENDİSİNİ yatay kaydırılabilir
+   yapıyoruz (mobil uygulamalarda alışılmış davranış); sayfa gövdesi
+   sabit kalır.
+   ========================================================= */
+@media (max-width: 860px) {
+  .tab-bar, .pf-tabs {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+  }
+  .tab-bar::-webkit-scrollbar, .pf-tabs::-webkit-scrollbar { display: none; }
+  .tab-bar button, .pf-tabs button { flex: 0 0 auto; white-space: nowrap; }
+}
+
+/* =========================================================
+   5) TABLOLAR
+   Not: Projede zaten .log-table-wrap { overflow-x:auto } deseni var ve
+   çalışıyor — geniş tablolar sayfayı DEĞİL, kendi kutusunu kaydırıyor.
+   Burada yaptığımız: kaydırılabilir olduğunu görsel olarak belli etmek
+   ve hücreleri dokunmatikte biraz daha ferah yapmak.
+   ========================================================= */
+@media (max-width: 860px) {
+  .log-table-wrap {
+    -webkit-overflow-scrolling: touch;
+    /* Sağ kenarda yumuşak bir gölge: "devamı var, kaydır" ipucu */
+    background-image: linear-gradient(to right, rgba(0,0,0,0) 85%, rgba(16,25,43,.05) 100%);
+    background-repeat: no-repeat;
+    background-position: right center;
+    background-size: 40px 100%;
+    background-attachment: local;
+  }
+  table.log-table th, table.log-table td { padding: 11px 12px; }
+}
+
+/* =========================================================
+   6) MODALLAR (varlık / işlem / hesap / hareket formları)
+   Sorun: tam ekran modallarda uzun formların altındaki "Kaydet" düğmesi
+   sanal klavye açılınca erişilemiyordu; ayrıca telefon çentiği (notch)
+   altına giriyordu.
+   ========================================================= */
+@media (max-width: 560px) {
+  .pf-modal-card {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    border-radius: 0;
+    max-height: 100vh;
+    max-height: 100dvh;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  .pf-modal-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+    padding-top: env(safe-area-inset-top);
+    margin-bottom: 12px;
+  }
+  .pf-modal-x { min-width: 44px; min-height: 44px; }
+
+  /* Düğme satırı: dar ekranda alt alta ve tam genişlik */
+  .btn-row {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+  .btn-row .btn { width: 100%; }
+}
+
+/* =========================================================
+   7) ÜST GEZİNME ve GÜVENLİ ALAN (çentik / ev tuşu çizgisi)
+   ========================================================= */
+@media (max-width: 860px) {
+  .dash-nav {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .dash-main, .pf-main {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  .mobile-menu {
+    padding-top: max(22px, env(safe-area-inset-top));
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+  /* Marka adı dar ekranda ikonu ezmesin */
+  .dash-brand .name { font-size: .95rem; }
+}
+
+/* =========================================================
+   8) ANA SAYFA (dashboard) KARTLARI
+   Sorun: hesap şeridi yatay kaydırılabilir (doğru) ama kartlar dar
+   ekranda çok geniş kalıyor ve uzun hesap adı taşıyordu.
+   ========================================================= */
+@media (max-width: 560px) {
+  .home-hesaplar {
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+  }
+  .home-hesap {
+    scroll-snap-align: start;
+    min-width: min(78vw, 260px);
+  }
+  .home-quick { grid-template-columns: repeat(2, 1fr); }
+  .home-hero .v { font-size: 1.5rem; }
+}
+
+/* =========================================================
+   8b) BÜTÇE — HAREKET SATIRLARI
+   Sorun: portfoy.css'te dar ekran için "tutar + düğmeler alt satıra
+   insin" kuralı var ama devreye girmiyordu: .bt-h-sag'a flex:1
+   (yani flex-basis:0) verildiği için satır asla sarmalanmıyor, tutar
+   dar sütuna sıkışıp "−1.80 / 0,00 / ₺" diye üç satıra bölünüyor ve
+   "Düzenle" düğmesi "Düze/nle" olarak kırpılıyordu.
+   Çözüm: sarmalamanın gerçekten olması için flex-basis:100%.
+   (Orijinal dosya değiştirilmedi; bu katman sonra yüklendiği için
+   aynı özgüllükte kural burada geçerli olur.)
+   ========================================================= */
+@media (max-width: 560px) {
+  .bt-hareket { flex-wrap: wrap; row-gap: 8px; }
+  .bt-h-orta { flex: 1 1 auto; }
+  .bt-h-sag {
+    flex: 1 0 100%;          /* ← kritik: kendi satırına insin */
+    /* Hizalama için margin DEĞİL padding: flex-basis:100% zaten kabın
+       tamamı demek; üstüne margin eklenirse satır 50px taşar ve
+       "Sil" düğmesi kırpılır (box-sizing:border-box ile padding içeride). */
+    margin-left: 0;
+    padding-left: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+  }
+  .bt-h-tutar { white-space: nowrap; font-size: .95rem; }
+  .bt-h-btnlar { margin-top: 0; display: flex; gap: 6px; white-space: nowrap; }
+  .bt-h-alt { white-space: normal; }
+}
+
+/* Çok dar ekranda ikon hizası yerine tam genişlik daha okunaklı */
+@media (max-width: 380px) {
+  .bt-h-sag { padding-left: 0; }
+}
+
+/* =========================================================
+   9) RAPOR / ÇIKTI SAYFASI (cikti.php)
+   Sorun: rapor tabloları kaydırma sarmalayıcısı içinde değildi ve
+   sayfayı 45–99px yana kaydırıyordu.
+   Çözüm: SADECE EKRANDA tabloyu kendi içinde kaydırılabilir yap.
+   Yazdırmada (@media print) tablo olduğu gibi kalır — kağıt çıktısı
+   hiç etkilenmez.
+   ========================================================= */
+@media screen and (max-width: 860px) {
+  .ci-sheet {
+    padding: 18px 14px;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    margin: 12px auto 40px;
+  }
+
+  /* Tabloyu blok kutuya çevirip kendi içinde kaydırıyoruz.
+     (Sarmalayıcı div eklemeye gerek kalmadan, salt CSS ile.) */
+  .ci-table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+  }
+  .ci-table thead, .ci-table tbody, .ci-table tfoot { display: table; width: 100%; min-width: max-content; }
+  .ci-table th, .ci-table td { padding: 7px 9px; }
+  /* "Devamı var, yana kaydır" ipucu (log-table-wrap ile aynı dil) */
+  .ci-table {
+    background-image: linear-gradient(to right, rgba(0,0,0,0) 85%, rgba(16,25,43,.06) 100%);
+    background-repeat: no-repeat;
+    background-position: right center;
+    background-size: 36px 100%;
+    background-attachment: local;
+  }
+
+  /* Üstteki araç çubuğu dar ekranda alt alta */
+  .ci-toolbar {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .ci-toolbar form { margin-left: 0; width: 100%; }
+  .ci-toolbar select { flex: 1; min-width: 0; }
+  .ci-btn-print { width: 100%; justify-content: center; }
+
+  /* Başlık bloğu: logo/başlık alt alta */
+  .ci-header { flex-direction: column; gap: 10px; }
+  .ci-doctype { text-align: left; }
+
+  /* Bilgi ızgarası ve KPI satırı: 2 sütun */
+  .ci-meta-grid { grid-template-columns: repeat(2, 1fr); }
+  .ci-kpi-row { grid-template-columns: repeat(2, 1fr); }
+
+  /* Çubuk satırları: etiket üstte, değer altta */
+  .ci-kbar-row, .ci-dbar-row {
+    grid-template-columns: 1fr auto;
+    row-gap: 4px;
+  }
+  .ci-kbar-row .lbl, .ci-dbar-row .lbl { grid-column: 1 / -1; white-space: normal; }
+  .ci-kbar-track, .ci-dbar-track { grid-column: 1; }
+  .ci-kbar-row .val, .ci-dbar-row .val { grid-column: 2; padding-left: 8px; }
+
+  .ci-footer { flex-direction: column; gap: 4px; }
+}
+
+@media screen and (max-width: 420px) {
+  .ci-meta-grid { grid-template-columns: 1fr; }
+  .ci-kpi-row { grid-template-columns: 1fr; }
+}
+
+/* =========================================================
+   10) GİRİŞ / KAYIT / PIN EKRANLARI
+   ========================================================= */
+@media (max-width: 560px) {
+  .auth-shell {
+    padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .auth-card { width: 100%; padding: 26px 20px; }
+
+  /* 6 haneli PIN kutuları: ekrana sığsın, kare kalsın */
+  .pin-boxes, .pin-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    max-width: 100%;
+  }
+  .pin-input, .pin-boxes input {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 52px;
+    aspect-ratio: 1 / 1;
+    text-align: center;
+    padding: 0;
+  }
+
+  /* "Kayıt olun" / "Giriş yapın" / "Güvenli Çıkış Yap" gibi alt bağlantılar:
+     yazı boyutu aynı kalır, dokunma alanı büyür. */
+  .switch-link a, .switch-link button,
+  .auth-card form > button:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 4px 8px;
+  }
+}
+
+/* =========================================================
+   11) ÇOK DAR EKRANLAR (≤380px — küçük/eski telefonlar)
+   ========================================================= */
+@media (max-width: 380px) {
+  .pf-cards4, .cards { grid-template-columns: 1fr; }
+  .kiyas-strip { grid-template-columns: 1fr 1fr; }
+  .home-quick { grid-template-columns: repeat(2, 1fr); }
+  .dash-brand .name { display: none; }   /* logo kalsın, isim yer açsın */
+  table.log-table th, table.log-table td { padding: 10px 10px; }
+
+  .bt-hesap-bakiye { font-size: 1.25rem; }
+}
+
+/* =========================================================
+   12) YATAY (LANDSCAPE) KULLANIM
+   Alçak ekranda tam ekran modal, üst başlığı yiyip formu kesmesin.
+   ========================================================= */
+@media (max-height: 480px) and (orientation: landscape) {
+  .pf-modal-card { max-height: 100vh; overflow-y: auto; }
+  .pf-modal-head { position: static; }
+}
+
+
+/* =========================================================
+   SABİT ALT MENÜ (mobil bankacılık çubuğu)
+   Varsayılan "display:none" style.css'tedir (o dosya her sayfada
+   yüklenir); burada yalnızca dar ekranda GÖRÜNÜR hale getiriyoruz.
+   ========================================================= */
+
+@media (max-width: 860px){
+  .alt-menu{
+    display:grid; grid-template-columns:repeat(3,1fr);   /* Rapor mobilde yok */
+    position:fixed; left:0; right:0; bottom:0; z-index:70;
+    background: var(--surface);
+    border-top:1px solid var(--border);
+    box-shadow:0 -2px 14px -6px rgba(16,25,43,.18);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .alt-menu-oge{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    padding:9px 4px 7px; min-height:56px;
+    color: var(--text-faint); text-decoration:none;
+    font-size:.66rem; font-weight:600; letter-spacing:.01em;
+  }
+  .alt-menu-oge:hover{ text-decoration:none; color: var(--text-muted); }
+  .alt-menu-oge svg{ width:23px; height:23px; }
+  .alt-menu-oge.aktif{ color: var(--accent-2); }
+  .alt-menu-oge.aktif svg{ stroke-width:2.1; }
+
+  /* İçeriğin son satırı çubuğun altında kalmasın */
+  .dash-main, .pf-main{ padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+  .ci-sheet{ margin-bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+  /* Modal açıkken alt çubuk görünmesin (form alanlarıyla çakışmasın) */
+  body.pf-modal-acik .alt-menu{ display:none; }
+
+  /* Yalnızca masaüstünde gösterilecek öğeler.
+     "Rapor Al" hızlı işlemi buna örnektir: rapor sayfası yazdırma/PDF
+     odaklıdır, telefonda hızlı işlem ızgarasında yer kaplamasın —
+     masaüstünde ise yerinde durmaya devam eder. */
+  .sadece-masaustu{ display:none !important; }
+}
+
+/* Yazdırmada alt menü asla çıkmasın */
+@media print{ .alt-menu{ display:none !important; } }
+
+/* =========================================================
+   13) MOBİL UYGULAMA HİSSİ — YAKINLAŞTIRMA/UZAKLAŞTIRMA KAPALI
+   Sorun: Pinch-zoom, çift dokunmayla yakınlaştırma ve iOS'un form
+   alanına odaklanınca sayfayı otomatik büyütmesi, siteyi "tarayıcıda
+   açılmış bir web sayfası" gibi hissettiriyordu — bankacılık
+   uygulamalarında bu davranışların hiçbiri yoktur.
+   Çözüm: Tüm sayfalardaki viewport meta etiketi artık
+   `maximum-scale=1, user-scalable=no` içeriyor; burada CSS tarafından
+   da aynı davranış pekiştiriliyor (bazı tarayıcılar erişilebilirlik
+   nedeniyle meta etiketini yok sayabilir, touch-action bunu tarayıcı
+   motoru seviyesinde tamamlar). Ayrıca kenarda sayfayı "lastik gibi"
+   esnetme/yukarı çekince yenileme (pull-to-refresh) davranışı ve
+   dokunulan öğelerdeki gri highlight flaşı kapatılarak native uygulama
+   hissi güçlendirildi.
+   NOT: Bu bölüm SADECE dar ekranda (≤860px) devrededir; masaüstü
+   deneyimi (fare ile normal tarayıcı yakınlaştırması dahil) etkilenmez.
+   ========================================================= */
+@media (max-width: 860px) {
+  html {
+    touch-action: pan-x pan-y;        /* pinch-zoom / çift dokunma zoom'unu kapat */
+    -webkit-text-size-adjust: 100%;   /* iOS'un otomatik metin büyütmesini kapat */
+    text-size-adjust: 100%;
+  }
+  body {
+    overscroll-behavior-y: contain;           /* kenar esnemesi / pull-to-refresh kapalı */
+    -webkit-tap-highlight-color: transparent; /* dokunmada gri flaş olmasın */
+  }
+  input, textarea, select, button, a {
+    touch-action: manipulation;       /* dokunma tepkisi anında, çift-dokunma zoom'u yok */
+  }
+}
+
+/* =========================================================
+   14) ANA SAYFA (dashboard.php) — MOBİL UYGULAMA SIRALAMASI
+   Sorun: Ana sayfaya girildiğinde ilk ekranda "Toplam Varlık" kartı ve
+   hızlı işlem düğmeleri görünüyor, ama "Hesaplarım" bölümü ekranın
+   hemen altında kalıyordu — başlık görünüp hesap kartları görünmüyor,
+   kullanıcı aşağı kaydırmak zorunda kalıyordu. Enpara / İş Bankası Cep /
+   Yapı Kredi Cep Şube gibi mobil bankacılık uygulamalarında ekran
+   açılır açılmaz hesap bakiyeleri görünür.
+   Çözüm: dashboard.php içindeki her bölüm artık ayrı bir
+   `<section class="home-sec home-sec-*">` içinde (kaynak sırası hiç
+   değişmedi — bu, masaüstünde SIFIR görsel fark demektir). Burada,
+   YALNIZCA dar ekranda, bu section'lara `order` verilerek görünüm sırası
+   şöyle değiştirilir:
+     1. Hesaplarım (+ "Yatırımlarım" kartı)  — ekranın en üstünde
+     2. Hızlı işlemler (Gelir/Gider/Transfer…)
+     3. Toplam Varlık kartı                  — artık daha aşağıda
+     4. Kredi Kartlarım (varsa)
+     5. Bu Ay özeti
+     6. Portföy özeti
+     7. Son Hareketler
+   Yalnızca `[data-tab-panel="overview"]` hedeflenir; portfoy.php ve
+   butce.php'nin kendi sekmeleri (`data-tab-panel="hesaplar"` vb.) veya
+   dashboard.php'nin "Ayarlar" sekmesi bu kuraldan etkilenmez.
+   ========================================================= */
+@media (max-width: 760px) {
+  [data-tab-panel="overview"].active {
+    display: flex;
+    flex-direction: column;
+  }
+  [data-tab-panel="overview"] > .home-sec-hesaplar   { order: 1; }
+  [data-tab-panel="overview"] > .home-sec-hizli      { order: 2; }
+  [data-tab-panel="overview"] > .home-sec-varlik     { order: 3; }
+  [data-tab-panel="overview"] > .home-sec-kartlar    { order: 4; }
+  [data-tab-panel="overview"] > .home-sec-buay       { order: 5; }
+  [data-tab-panel="overview"] > .home-sec-portfoy    { order: 6; }
+  [data-tab-panel="overview"] > .home-sec-hareketler { order: 7; }
+
+  /* Sayfa artık "Hesaplarım" ile başlıyor: masaüstü için düşünülmüş
+     büyük üst boşluğa gerek yok, sekme çubuğuna daha yakın dursun. */
+  .home-sec-hesaplar .home-bolum { margin-top: 6px; }
+
+  /* İlk ekranda "Hesaplarım" TAM görünsün: şerit yatay kaydırılabilir
+     olduğu için dikey olarak asla kesilmez — parmakla sağa/sola
+     kaydırılır, aşağı kaydırmaya hiç gerek kalmaz. Kart genişliği
+     biraz daraltıldı ki ilk kart + bir sonrakinin kenarı aynı anda
+     görünsün ("devamı var" ipucu, bankacılık uygulamalarının standardı). */
+  .home-sec-hesaplar .home-hesap,
+  .home-sec-hesaplar .home-hesap-yatirim {
+    min-width: min(72vw, 230px);
+  }
+
+  /* Toplam Varlık kartı artık ilk ekranda değil; masaüstü için
+     düşünülmüş geniş üst boşluk dar ekranda gereksiz büyük kalıyordu. */
+  .home-sec-varlik .home-hero { margin-top: 20px; }
+}
+
+/* =========================================================
+   14b) ANA SAYFA — MOBİLDE GİZLENEN BÖLÜMLER
+   Telefonda ana sayfa; hesaplar, hızlı işlemler, kartlar ve son
+   hareketler üzerine odaklanır. Portföy tarafı (toplam varlık kartı ve
+   portföy özeti) alt menüdeki "Portföy" sekmesinden tek dokunuşla
+   açıldığı için ana sayfada tekrar edilmez.
+   MASAÜSTÜNDE HİÇBİR ŞEY DEĞİŞMEZ — her iki bölüm de aynen durur.
+   ========================================================= */
+@media (max-width: 860px) {
+  [data-tab-panel="overview"] > .home-sec-varlik,
+  [data-tab-panel="overview"] > .home-sec-portfoy { display: none !important; }
+}
+
+/* --- "Yatırımlarım" kartı: hesap şeridindeki diğer kartlarla birebir
+   aynı boyut/dokunma alanına sahiptir, yalnızca altın rengi sol çizgi
+   ve hafif degrade zemin ile "bu bir yatırım hesabı" vurgusu yapılır.
+   Tıklanınca Portföy sayfasına götürür. Tüm ekran genişliklerinde
+   geçerlidir (yalnızca mobile özgü değildir). --- */
+.home-hesap-yatirim {
+  background: linear-gradient(160deg, #FFFCF5 0%, var(--surface) 65%);
+}
+.home-hesap-yatirim .ad { color: var(--gold); }

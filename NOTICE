@@ -1,0 +1,57 @@
+Varlık Defteri
+Copyright (c) 2026 Oktobus
+Kaynak / Source: https://github.com/Oktobus/varlik-defteri
+
+=====================================================================
+LİSANS — GNU Affero Genel Kamu Lisansı v3 (AGPL-3.0-or-later)
+=====================================================================
+
+Bu yazılım, LICENSE dosyasındaki GNU AGPL v3 koşullarıyla dağıtılır.
+Bu lisans uyarınca herkes yazılımı kişisel veya ticari amaçla özgürce
+kullanabilir, değiştirebilir ve dağıtabilir. Şartlar şunlardır:
+
+ 1. KAYNAK GÖSTERME — Yazılımı veya bir türevini yayınlayan / dağıtan /
+    ağ üzerinden hizmet olarak sunan herkes, yukarıdaki telif hakkı
+    bildirimini ve bu NOTICE dosyasını korumalı, projenin özgün yazarına
+    ve kaynak deposuna açıkça atıf yapmalıdır.
+
+ 2. AÇIK KAYNAK — Yazılımı değiştiren ve dağıtan ya da değiştirilmiş
+    hâlini bir web hizmeti olarak kullanıcılara sunan herkes, türev işin
+    TAM kaynak kodunu aynı lisansla (AGPL-3.0) herkese açık hâle
+    getirmelidir. (AGPL'nin 13. maddesi: ağ üzerinden kullanıcılara
+    sunulan değiştirilmiş sürümün kaynak kodu o kullanıcılara da sunulur.)
+
+ 3. DEĞİŞİKLİK BELİRTME — Değiştirilmiş sürümler, özgün sürümden farklı
+    olduğunu makul bir biçimde belirtmeli; özgün yazarın onayladığı
+    izlenimi verilmemelidir.
+
+Bu yazılımı, değiştirmeden ve kendi kullanımınız için çalıştırmanız
+herhangi bir yayın yükümlülüğü doğurmaz.
+
+---------------------------------------------------------------------
+AGPL-3.0 BÖLÜM 7 UYARINCA EK ŞARTLAR / ADDITIONAL TERMS (SECTION 7)
+---------------------------------------------------------------------
+
+In accordance with section 7 of the GNU AGPL v3, the following additional
+terms apply to this Program:
+
+ (b) Anyone who conveys this Program or a modified version of it, or
+     offers it to users over a network, must preserve the copyright
+     notice above and this NOTICE file, and must give appropriate credit
+     to the original author and link to the original source repository
+     in the documentation or legal notices shipped with the work (for
+     example in the README or in the NOTICE file itself).
+
+ (c) Modified versions must be marked in reasonable ways as different
+     from the original version, and must not be presented as the
+     original work or as endorsed by the original author.
+
+---------------------------------------------------------------------
+ÜÇÜNCÜ TARAF BİLEŞENLER / THIRD-PARTY COMPONENTS
+---------------------------------------------------------------------
+
+assets/js/chart.umd.js — Chart.js v4.4.9
+  https://www.chartjs.org
+  Copyright (c) 2025 Chart.js Contributors
+  MIT Lisansı ile dağıtılır; kendi lisans koşullarına tabidir.
+  (Distributed under the MIT License; GPL/AGPL ile uyumludur.)

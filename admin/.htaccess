@@ -1,0 +1,25 @@
+# =====================================================================
+#  YÖNETİM PANELİ
+#  Yetki denetimi PHP tarafında (users.yetki = 1) yapılır.
+#  Burada ek olarak dizin listeleme kapatılır, arama motorları engellenir
+#  ve yalnızca panelin gerçek sayfalarına erişime izin verilir.
+# =====================================================================
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+# Ön yükleyici doğrudan çağrılamaz
+<Files "_bootstrap.php">
+    Require all denied
+</Files>
+
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    Header always set Cache-Control "no-store, no-cache, must-revalidate, private"
+</IfModule>
+
+# İSTEĞE BAĞLI EK KATMAN — paneli yalnızca kendi IP adresinizden açın.
+# Kullanmak için aşağıdaki üç satırın başındaki # işaretlerini kaldırıp
+# 1.2.3.4 yerine kendi sabit IP adresinizi yazın.
+# <RequireAll>
+#     Require ip 1.2.3.4
+# </RequireAll>

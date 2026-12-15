@@ -1,0 +1,74 @@
+# =====================================================================
+#  GİZLİ YAPILANDIRMA — ASLA paylaşılmaz
+# =====================================================================
+config/config.local.php
+.env
+.env.*
+!.env.example
+
+# =====================================================================
+#  ŞİFRELİ KULLANICI DOSYALARI VE OTURUMLAR
+# =====================================================================
+# Profil fotoğrafları (şifreli)
+storage/avatars/*
+!storage/avatars/.htaccess
+!storage/avatars/index.php
+!storage/avatars/.gitkeep
+
+# Oturum dosyaları (oturum jetonları ve anahtarlar içerir)
+storage/sessions/*
+!storage/sessions/.htaccess
+!storage/sessions/index.php
+!storage/sessions/.gitkeep
+
+# Eski şifresiz fotoğraflar
+uploads/userDb/*
+!uploads/userDb/.htaccess
+!uploads/userDb/index.php
+!uploads/userDb/.gitkeep
+
+# Uygulamanın çalışırken ürettiği şema işareti
+storage/.sema_surum
+
+# =====================================================================
+#  VERİTABANI DÖKÜMLERİ / YEDEKLER (gerçek veri içerebilir)
+#  Not: sql/ klasöründeki kurulum betikleri GitHub'a GİRER; yalnızca
+#  proje kökündeki döküm dosyaları ve yedekler hariç tutulur.
+# =====================================================================
+/*.sql
+/*.sql.gz
+/*.dump
+*.sqlite
+*.sqlite3
+*.zip
+*.tar
+*.tar.gz
+*.7z
+
+# =====================================================================
+#  GÜNLÜKLER VE GEÇİCİ DOSYALAR
+# =====================================================================
+*.log
+error_log
+php_errorlog
+*.bak
+*.orig
+*.swp
+*.tmp
+
+# =====================================================================
+#  EDİTÖR / İŞLETİM SİSTEMİ
+# =====================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# =====================================================================
+#  OLASI BAĞIMLILIK KLASÖRLERİ
+# =====================================================================
+/vendor/
+/node_modules/

@@ -1,0 +1,23 @@
+# =====================================================================
+#  ŞİFRELİ DEPO — WEB'DEN ERİŞİM TAMAMEN KAPALIDIR
+#  Profil fotoğrafları burada AES-256-GCM ile şifrelenmiş olarak durur.
+#  Bu klasördeki hiçbir dosya tarayıcıdan istenemez; görseller yalnızca
+#  avatar.php üzerinden, oturum sahibinin anahtarıyla çözülerek sunulur.
+# =====================================================================
+
+# Apache 2.4
+Require all denied
+
+# Apache 2.2 (eski sunucular için geriye dönük uyumluluk)
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>
+
+# Bu klasörde hiçbir betik çalıştırılamaz
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pht .cgi .pl .py
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pht
+Options -ExecCGI -Indexes

@@ -1,0 +1,6 @@
+# AJAX uçları: dizin listeleme kapalı, önbellek kapalı, indekslenmez
+Options -Indexes -MultiViews
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow"
+    Header always set Cache-Control "no-store"
+</IfModule>

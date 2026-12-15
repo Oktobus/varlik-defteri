@@ -1,0 +1,144 @@
+# =====================================================================
+#  VARLIK DEFTERİ — KÖK .htaccess
+#  Apache 2.4 + mod_rewrite gereklidir (paylaşımlı hostingde standarttır).
+#
+#  NE YAPAR?
+#   1) Adres çubuğunda .php uzantısını gizler:  /login   →  login.php
+#   2) HTTP ile gelen isteği HTTPS'e yönlendirir
+#   3) Dizin listelemesini kapatır
+#   4) Hassas dosya ve klasörleri (config, sql, storage, .git, log…) kilitler
+#   5) Güvenlik başlıklarını sunucu seviyesinde de uygular
+#
+#  NOT: Alt klasörde çalışıyorsanız (örn. site.com/finance) RewriteBase
+#  satırını buna göre ayarlayın — aşağıda açıklandı.
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# 0) Genel
+# ---------------------------------------------------------------------
+Options -Indexes -MultiViews
+DirectoryIndex index.php login.php
+
+# PHP hata çıktısı asla ziyaretçiye gösterilmesin (sunucu izin veriyorsa)
+<IfModule mod_php.c>
+    php_flag display_errors Off
+    php_flag log_errors On
+    php_flag expose_php Off
+    php_value session.cookie_httponly 1
+    php_value session.use_strict_mode 1
+</IfModule>
+
+# Sunucu imzasını gizle
+ServerSignature Off
+
+# ---------------------------------------------------------------------
+# 1) YÖNLENDİRME KURALLARI
+# ---------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # ---- ALT KLASÖRDE ÇALIŞIYORSANIZ ----
+    # Site kökündeyseniz            :  RewriteBase /
+    # site.com/finance altındaysanız:  RewriteBase /finance/
+    # Aşağıdaki satırı kendi kurulumunuza göre açın/düzenleyin:
+    # RewriteBase /
+
+    # --- 1.a HTTPS zorunluluğu ---
+    # Sunucunuz henüz SSL sertifikasına sahip değilse bu bloğu geçici
+    # olarak yorum satırı yapın; sertifika aktifken MUTLAKA açık olmalıdır.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^localhost [NC]
+    RewriteCond %{REMOTE_ADDR} !^127\.0\.0\.1$
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # --- 1.b Nokta ile başlayan dosyalar (.env, .git, .htaccess…) ---
+    # (SSL sertifikası doğrulaması için .well-known klasörü hariç tutulur)
+    RewriteCond %{REQUEST_URI} !^/\.well-known/ [NC]
+    RewriteRule (^|/)\. - [F,L]
+
+    # --- 1.c Adres çubuğundan .php uzantısını temizle (yalnızca GET) ---
+    # /login.php  →  301  →  /login
+    # POST istekleri yönlendirilmez, aksi hâlde form verisi kaybolurdu.
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{THE_REQUEST} \s/+([^?\s]+)\.php[\s?] [NC]
+    RewriteCond %{REQUEST_URI} !/(ajax|admin|config|includes|sql|storage|tools|uploads)/ [NC]
+    RewriteRule ^ /%1 [R=301,L,NE]
+
+    # --- 1.d Uzantısız adresi gerçek dosyaya bağla ---
+    # /login  →  login.php   (dosya gerçekten varsa)
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME}\.php -f
+    RewriteRule ^(.+?)/?$ $1.php [L]
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 2) HASSAS DOSYA VE KLASÖRLER
+# ---------------------------------------------------------------------
+
+# Gizli dosyalar ve yapılandırma/yedek uzantıları
+<FilesMatch "^\.|\.(env|ini|log|sh|sql|bak|old|orig|save|swp|swo|dist|lock|md|json|yml|yaml)$">
+    Require all denied
+</FilesMatch>
+
+# Bu dosyanın kendisi
+<Files ".htaccess">
+    Require all denied
+</Files>
+
+# Doğrudan çağrılmaması gereken PHP dosyaları
+<FilesMatch "^(_bootstrap|config|database|functions|crypto|auth_check|admin_functions)\.php$">
+    Require all denied
+</FilesMatch>
+
+# ---------------------------------------------------------------------
+# 3) SUNUCU SEVİYESİ GÜVENLİK BAŞLIKLARI
+#    (PHP tarafında da gönderilir; burası PHP dışı dosyaları da kapsar)
+# ---------------------------------------------------------------------
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Permitted-Cross-Domain-Policies "none"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
+    Header always unset X-Powered-By
+    Header unset Server
+
+    # HTTPS aktifse HSTS
+    <If "%{HTTPS} == 'on'">
+        Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains"
+    </If>
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 4) STATİK DOSYA ÖNBELLEĞİ (performans)
+# ---------------------------------------------------------------------
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css                "access plus 7 days"
+    ExpiresByType application/javascript  "access plus 7 days"
+    ExpiresByType image/png               "access plus 30 days"
+    ExpiresByType image/jpeg              "access plus 30 days"
+    ExpiresByType image/svg+xml           "access plus 30 days"
+    ExpiresByType font/woff2              "access plus 365 days"
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 5) YÜKLEME BOYUTU (profil fotoğrafı 3MB ile sınırlı)
+# ---------------------------------------------------------------------
+<IfModule mod_php.c>
+    php_value upload_max_filesize 4M
+    php_value post_max_size 6M
+</IfModule>
+
+# ---------------------------------------------------------------------
+# 6) HATA SAYFALARI
+# ---------------------------------------------------------------------
+# ÖNEMLİ: Bu yollar alan adının KÖKÜNE göredir.
+# Site bir alt klasörde ise (örn. site.com/finance) şu şekilde yazın:
+#   ErrorDocument 403 /finance/403.php
+#   ErrorDocument 404 /finance/404.php
+ErrorDocument 403 /403.php
+ErrorDocument 404 /404.php
