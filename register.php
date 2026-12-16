@@ -74,8 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'password'  => $hashed,
                     'full_name' => $fullName,
                 ]);
-                $_SESSION['flash_success'] = 'Hesabınız başarıyla oluşturuldu. Şimdi giriş yapabilirsiniz.';
-                header('Location: login');
+                header('Location: login?kayit=1');
                 exit;
             } catch (PDOException $ex) {
                 error_log('Kayıt hatası: ' . $ex->getMessage());

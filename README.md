@@ -46,7 +46,7 @@ Beş sekme var: Hesaplar, Hareketler, Analiz, Geçmiş Tarih, Kategoriler.
 - Oturum, kullanıcı çıkış yapana kadar açık kalır. 15 dakika işlem yapılmazsa oturum kilitlenir. Kullanıcı 6 haneli bir PIN tanımladıysa kilit PIN ile açılır, tanımlamadıysa yeniden parola ile giriş yapılır.
 - Bir hesap aynı anda tek cihazda açık kalabilir. Başka bir cihazdan giriş yapılırsa önceki cihazdaki oturum kapanır.
 - Yanlış parola denemeleri IP başına 3, hesap başına 5 ile sınırlıdır. Yanlış PIN denemeleri IP başına 3 ile sınırlıdır. Sınır aşılırsa giriş 40 dakika engellenir.
-- Kayıt formu aynı oturumdan 10 dakikada en fazla 5 kez gönderilebilir.
+- Kayıt formu aynı IP'den 10 dakikada en fazla 5 kez gönderilebilir.
 - Veri değiştiren tüm formlarda CSRF koruması var. Kullanıcı girdisi içeren tüm veritabanı sorgularında hazırlanmış ifadeler (prepared statements) kullanılır. Ekrana basılan veriler HTML kaçışından geçer.
 - PHP tarafında nonce kullanan bir Content-Security-Policy ve diğer güvenlik başlıkları gönderilir. Apache'de `mod_headers` açıksa `.htaccess` de ek başlıklar ekler.
 - Profil fotoğrafları diskte AES-256-GCM ile şifreli durur. Şifreleme anahtarı kullanıcının parolası, PIN'i ve cihaz güven çereziyle ayrı ayrı şifrelenmiş olarak saklanır.

@@ -29,6 +29,7 @@ uploads/userDb/*
 
 # Uygulamanın çalışırken ürettiği şema işareti
 storage/.sema_surum
+storage/.ratelimit.json
 
 # =====================================================================
 #  VERİTABANI DÖKÜMLERİ / YEDEKLER (gerçek veri içerebilir)

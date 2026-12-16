@@ -133,29 +133,6 @@ session_set_cookie_params([
     'samesite' => AUTH_COOKIE_SAMESITE,
 ]);
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-/* ---------------------------------------------------------------------
- * ÇEREZ ÖMRÜNÜ HER İSTEKTE TAZELE (kayan / sliding expiry)
- *
- * Tarayıcı, çerezi ilk aldığı andaki bitiş tarihiyle saklar. Her istekte
- * aynı oturum kimliğini yeni bir "10 yıl sonrası" tarihiyle tekrar
- * göndererek çerezin bitiş tarihini sürekli ileri atıyoruz. Böylece
- * oturum gerçekten süresiz olur.
- * ------------------------------------------------------------------ */
-if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
-    setcookie(session_name(), session_id(), [
-        'expires'  => time() + SESSION_ABSOLUTE_TIMEOUT,
-        'path'     => '/',
-        'domain'   => '',
-        'secure'   => $isHttps,
-        'httponly' => true,
-        'samesite' => AUTH_COOKIE_SAMESITE,
-    ]);
-}
-
 /* ---------------------------------------------------------------------
  * CSP NONCE
  * Sayfa içi <script> blokları yalnızca bu tek kullanımlık değeri
@@ -197,6 +174,38 @@ header_remove('X-Powered-By');
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/../includes/crypto.php';
 require_once __DIR__ . '/../includes/functions.php';
+
+/* ---------------------------------------------------------------------
+ * OTURUM YALNIZCA GİRİŞ YAPMIŞ KULLANICILAR İÇİN
+ * Anonim ziyaretçiye oturum açılmaz, dolayısıyla diske dosya yazılmaz.
+ * Oturum yalnızca giriş anında (sessionBegin) oluşturulur. Geçersiz ya da
+ * giriş yapılmamış bir oturum çerezi gelirse dosyası hemen silinir.
+ * ------------------------------------------------------------------ */
+if (!empty($_COOKIE[SESSION_NAME]) && session_status() === PHP_SESSION_NONE) {
+    session_start();
+    if (empty($_SESSION['user_id'])) {
+        sessionDiscard();
+    }
+}
+
+/* ---------------------------------------------------------------------
+ * ÇEREZ ÖMRÜNÜ HER İSTEKTE TAZELE (kayan / sliding expiry)
+ *
+ * Tarayıcı, çerezi ilk aldığı andaki bitiş tarihiyle saklar. Her istekte
+ * aynı oturum kimliğini yeni bir "10 yıl sonrası" tarihiyle tekrar
+ * göndererek çerezin bitiş tarihini sürekli ileri atıyoruz. Böylece
+ * oturum gerçekten süresiz olur.
+ * ------------------------------------------------------------------ */
+if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+    setcookie(session_name(), session_id(), [
+        'expires'  => time() + SESSION_ABSOLUTE_TIMEOUT,
+        'path'     => '/',
+        'domain'   => '',
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => AUTH_COOKIE_SAMESITE,
+    ]);
+}
 
 /* ---------------------------------------------------------------------
  * OTOMATİK SÜTUN KONTROLÜ

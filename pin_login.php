@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'PIN kodu hatalı.';
             } else {
                 resetPinAttempts($pdo, $ip);
+                sessionBegin();
                 session_regenerate_id(true);
 
                 sessionBootstrap((int) $user['id'], $user);

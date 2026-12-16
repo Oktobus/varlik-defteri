@@ -15,12 +15,7 @@ if (!$forceMasterLogin && getTrustedDeviceUser($pdo)) {
 }
 
 $errors = [];
-$success = $_SESSION['flash_success'] ?? null;
-$flashError = $_SESSION['flash_error'] ?? null;
-unset($_SESSION['flash_success'], $_SESSION['flash_error']);
-if ($flashError) {
-    $errors[] = $flashError;
-}
+$success = isset($_GET['kayit']) ? 'Hesabınız başarıyla oluşturuldu. Şimdi giriş yapabilirsiniz.' : null;
 
 $ip = getClientIp();
 $blockRemaining = getIpBlockRemaining($pdo, $ip);
@@ -67,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Başarılı giriş (ana şifre)
                 resetLoginAttempts($pdo, $ip);
                 resetAccountAttempts($pdo, $identifier);
+                sessionBegin();
                 session_regenerate_id(true);
 
                 sessionBootstrap((int) $user['id'], $user);

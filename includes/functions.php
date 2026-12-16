@@ -131,16 +131,90 @@ function parseUserAgent(string $ua): array
  * ========================================================= */
 function generateCsrfToken(): string
 {
-    if (empty($_SESSION['csrf_token'])) {
-        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    if (!empty($_SESSION['user_id'])) {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['csrf_token'];
     }
-    return $_SESSION['csrf_token'];
+
+    // Misafir: oturum dosyası açmamak için jeton yalnızca çerezde tutulur
+    $token = guestCsrfToken();
+    if ($token === '') {
+        $token = bin2hex(random_bytes(32));
+        setcookie(guestCsrfCookieName(), $token, [
+            'expires'  => 0,
+            'path'     => '/',
+            'secure'   => appIsHttps(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        $_COOKIE[guestCsrfCookieName()] = $token;
+    }
+    return $token;
 }
 
 function verifyCsrfToken(?string $token): bool
 {
-    return !empty($_SESSION['csrf_token']) && !empty($token)
-        && hash_equals($_SESSION['csrf_token'], $token);
+    $beklenen = !empty($_SESSION['user_id']) ? (string) ($_SESSION['csrf_token'] ?? '') : guestCsrfToken();
+    return $beklenen !== '' && !empty($token) && hash_equals($beklenen, $token);
+}
+
+/** __Host- öneki, çerezin alt alan adlarından dayatılmasını engeller (yalnızca HTTPS'te geçerli) */
+function guestCsrfCookieName(): string
+{
+    return appIsHttps() ? '__Host-csrf' : 'csrf';
+}
+
+function guestCsrfToken(): string
+{
+    $token = $_COOKIE[guestCsrfCookieName()] ?? '';
+    return is_string($token) && preg_match('/^[a-f0-9]{64}$/', $token) ? $token : '';
+}
+
+/* =========================================================
+ *  OTURUM DOSYALARI
+ * ========================================================= */
+
+/** Giriş anında oturumu başlatır (misafirlerde oturum açık değildir) */
+function sessionBegin(): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+}
+
+/** Girişsiz bir oturumu dosyası ve çereziyle birlikte siler */
+function sessionDiscard(): void
+{
+    $_SESSION = [];
+    session_destroy();
+    if (!headers_sent()) {
+        setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => '/']);
+    }
+}
+
+/**
+ * Yeni girişte çağrılır: önceki cihazın oturum dosyasını siler.
+ * Eski sürümden kalmış, 1 saatten eski girişsiz dosyaları da temizler.
+ */
+function sessionFilesCleanup(string $eskiJeton): void
+{
+    $mevcut = 'sess_' . session_id();
+    foreach (glob(__DIR__ . '/../storage/sessions/sess_*') ?: [] as $dosya) {
+        if (basename($dosya) === $mevcut) {
+            continue;
+        }
+        $veri = @file_get_contents($dosya);
+        if ($veri === false) {
+            continue;
+        }
+        $eskiCihaz = $eskiJeton !== '' && str_contains($veri, '"' . $eskiJeton . '"');
+        $misafir = !str_contains($veri, 'user_id|') && (int) @filemtime($dosya) < time() - 3600;
+        if ($eskiCihaz || $misafir) {
+            @unlink($dosya);
+        }
+    }
 }
 
 /* =========================================================
@@ -271,23 +345,35 @@ function resetAccountAttempts(PDO $pdo, string $identifier): void
 }
 
 /* ---------------------------------------------------------------------
- *  BASİT OTURUM İÇİ HIZ SINIRLAMA (rate limit)
- *  Örn. kullanıcı adı sorgulama gibi açık uç noktaların, veritabanını
- *  tarayan botlar tarafından sömürülmesini engeller.
+ *  BASİT IP BAZLI HIZ SINIRLAMA (rate limit)
+ *  Kayıt ve kullanıcı adı sorgulama gibi açık uç noktalar içindir.
+ *  Misafirlerin oturumu olmadığı için sayaçlar tek bir dosyada tutulur;
+ *  süresi dolan kayıtlar her çağrıda ayıklanır.
  * ------------------------------------------------------------------ */
 function rateLimitHit(string $bucket, int $limit, int $windowSeconds): bool
 {
-    $key = 'rl_' . $bucket;
-    $now = time();
-    $data = $_SESSION[$key] ?? ['start' => $now, 'count' => 0];
-
-    if ($now - (int) $data['start'] > $windowSeconds) {
-        $data = ['start' => $now, 'count' => 0];
+    $fp = @fopen(__DIR__ . '/../storage/.ratelimit.json', 'c+');
+    if ($fp === false) {
+        error_log('Hız sınırı dosyası açılamadı; storage/ klasörü yazılabilir olmalı.');
+        return true;
     }
-    $data['count']++;
-    $_SESSION[$key] = $data;
+    flock($fp, LOCK_EX);
 
-    return $data['count'] <= $limit;
+    $now  = time();
+    $data = json_decode((string) stream_get_contents($fp), true);
+    $data = array_filter(is_array($data) ? $data : [], static fn($k) => $k['until'] > $now);
+
+    $key   = $bucket . '|' . hash('sha256', getClientIp());
+    $kayit = $data[$key] ?? ['until' => $now + $windowSeconds, 'count' => 0];
+    $kayit['count']++;
+    $data[$key] = $kayit;
+
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, json_encode($data));
+    fclose($fp);
+
+    return $kayit['count'] <= $limit;
 }
 
 /* ---------------------------------------------------------------------
@@ -591,12 +677,17 @@ function sessionTokenIssue(PDO $pdo, int $userId): void
 {
     $token = bin2hex(random_bytes(24));
     try {
+        $stmt = $pdo->prepare('SELECT active_session FROM users WHERE id = :id');
+        $stmt->execute(['id' => $userId]);
+        $eskiJeton = (string) $stmt->fetchColumn();
+
         $pdo->prepare('UPDATE users SET active_session = :t WHERE id = :id')
             ->execute(['t' => $token, 'id' => $userId]);
     } catch (PDOException $e) {
         return; // sütun yoksa özellik pasif
     }
     $_SESSION['session_token'] = $token;
+    sessionFilesCleanup($eskiJeton);
 }
 
 /** Çıkışta aktif oturum kaydını temizler */
